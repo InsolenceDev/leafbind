@@ -1,0 +1,24 @@
+{
+  "name": "leafbind",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local PDF page organizer with thumbnails, reversible edits, and vector-preserving export.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "dev": "npm run build && node scripts/serve.js",
+    "test": "node --test",
+    "test:browser": "node scripts/browser.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "6.0.1",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
+}

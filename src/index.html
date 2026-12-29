@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leafbind — PDF page organizer</title>
+  <meta name="description" content="Merge PDFs, rearrange pages and extract just the pages you need. Work locally in your browser with a thumbnail view, undo and keyboard controls.">
+  <link rel="icon" href="leaf.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/jakarta.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{"pdf-lib":"./vendor/pdf-lib.js"}}</script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="leaf.svg" alt="" width="38" height="38">Leafbind</h1>
+    <div class="history">
+      <button id="undo" title="Undo (Ctrl + Z)" aria-label="Undo" data-icon="undo" disabled></button>
+      <button id="redo" title="Redo (Ctrl + Shift + Z)" aria-label="Redo" data-icon="redo" disabled></button>
+    </div>
+    <div class="actions">
+      <button id="add" class="outline" data-icon="plus" disabled>Add PDFs</button>
+      <button id="export" class="primary" data-icon="download" disabled>Export PDF</button>
+    </div>
+  </header>
+  <input type="file" id="files" accept=".pdf,application/pdf" multiple hidden>
+  <div class="layout">
+    <aside aria-label="Files and help">
+      <div class="source-heading">
+        <h2>Source files</h2>
+        <button id="reset" title="Clear project" aria-label="Clear project" data-icon="reset"></button>
+      </div>
+      <div id="sources"></div>
+      <button id="upload" data-icon="upload" disabled>Drop PDFs here<span>or choose files</span></button>
+      <div id="example">
+        <strong data-icon="book">Sample project</strong>
+        <p>Try editing these field guides. Adding your own PDFs replaces both samples.</p>
+      </div>
+      <button id="sample" data-icon="book" hidden>Open sample project</button>
+      <div class="support">
+        <button id="help" data-icon="question">How to use Leafbind</button>
+        <a href="https://github.com/InsolenceDev/leafbind" target="_blank" rel="noopener" data-icon="code">Source on GitHub</a>
+        <span data-icon="lock">Files stay on this device</span>
+      </div>
+    </aside>
+    <main>
+      <div class="heading">
+        <h2>Arrange pages <span id="count">0</span></h2>
+        <div class="density">
+          <button id="smaller" data-icon="minus" title="Smaller thumbnails" aria-label="Smaller thumbnails"></button>
+          <input id="size" type="range" min="0" max="4" value="2" aria-label="Thumbnail size">
+          <button id="larger" data-icon="plus" title="Larger thumbnails" aria-label="Larger thumbnails"></button>
+        </div>
+      </div>
+      <div class="toolbar" role="group" aria-label="Page actions">
+        <label><input id="all" type="checkbox" aria-label="Select all pages"><span id="selection">Select all</span></label>
+        <div class="edits">
+          <button id="left" data-icon="left" title="Move earlier (Alt + Left)" aria-label="Move earlier" disabled></button>
+          <button id="right" data-icon="right" title="Move later (Alt + Right)" aria-label="Move later" disabled></button>
+          <button id="rotate" data-icon="rotate" title="Rotate 90° clockwise (R)" aria-label="Rotate clockwise" disabled><span>Rotate</span></button>
+          <button id="duplicate" data-icon="copy" title="Duplicate (D)" aria-label="Duplicate" disabled><span>Duplicate</span></button>
+          <button id="remove" data-icon="trash" title="Remove (Delete)" aria-label="Remove pages" disabled><span>Remove</span></button>
+        </div>
+      </div>
+      <p role="alert" id="error" hidden></p>
+      <div id="pages" role="group" aria-label="Pages in export order"></div>
+      <div id="empty" hidden>
+        <h3>Start with a PDF</h3>
+        <p>Add one or more files to arrange, rotate or extract pages.</p>
+        <button class="primary" id="open" data-icon="plus">Choose PDFs</button>
+      </div>
+      <noscript>Enable JavaScript to use the PDF editor.</noscript>
+    </main>
+  </div>
+  <p id="status" role="status" aria-live="polite">Opening sample project…</p>
+  <div id="dropzone" hidden>Drop PDFs to add them</div>
+  <dialog id="save" aria-labelledby="save-title">
+    <form id="output">
+      <button type="button" data-close data-icon="close" aria-label="Close"></button>
+      <h2 id="save-title">Export PDF</h2>
+      <label for="name">File name</label>
+      <input id="name" maxlength="128" value="Leafbind.pdf" autocomplete="off">
+      <fieldset>
+        <legend>Include</legend>
+        <label><input type="radio" name="scope" value="all" checked><span id="whole">All pages</span></label>
+        <label><input type="radio" name="scope" value="selected" id="only"><span id="partial">Selected pages</span></label>
+        <label><input type="radio" name="scope" value="range" id="range">Page numbers</label>
+        <div id="range-fields" hidden>
+          <input id="numbers" aria-label="Page numbers" placeholder="1, 3-5, 7" autocomplete="off" maxlength="10000" aria-describedby="range-hint range-error">
+          <small id="range-hint">Use the numbers under the thumbnails. Pages keep their current order.</small>
+          <small role="alert" id="range-error"></small>
+        </div>
+      </fieldset>
+      <p>Internal page links are removed. Bookmarks, forms and signatures may be lost. Hidden data can remain in the PDF. Use a redaction tool to remove sensitive information.</p>
+      <button class="primary" id="download" data-icon="download">Download PDF</button>
+    </form>
+  </dialog>
+  <dialog id="reader" aria-labelledby="page-title">
+    <button data-close data-icon="close" aria-label="Close"></button>
+    <h2 id="page-title"></h2>
+    <div id="frame"></div>
+    <div class="navigation">
+      <button id="previous" data-icon="left" aria-label="Previous page"></button>
+      <span id="position"></span>
+      <button id="next" data-icon="right" aria-label="Next page"></button>
+    </div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <button data-close data-icon="close" aria-label="Close"></button>
+    <h2 id="guide-title">How to use Leafbind</h2>
+    <p>Add unencrypted PDFs, then select pages by clicking the thumbnails. Shift-click to select a range. Select a source file to toggle all its pages.</p>
+    <p>Drag selected pages to a new position or use the arrow buttons. Open a larger preview with the magnifier next to any page number.</p>
+    <p>Choose <b>Export PDF</b> to download everything, just the selected pages, or a list of page numbers such as <b>1, 3-5</b>. Pages keep their order on screen.</p>
+    <dl>
+      <dt>Select all</dt><dd>Ctrl / ⌘ + A</dd>
+      <dt>Clear selection</dt><dd>Esc</dd>
+      <dt>Move pages</dt><dd>Alt + ← / →</dd>
+      <dt>Rotate or duplicate</dt><dd>R or D</dd>
+      <dt>Remove pages</dt><dd>Delete</dd>
+      <dt>Undo</dt><dd>Ctrl / ⌘ + Z</dd>
+      <dt>Redo</dt><dd>Ctrl / ⌘ + Shift + Z</dd>
+    </dl>
+    <p>Files stay in this tab. Download your work before refreshing or closing it. To clear files and undo history, choose the reset icon beside Source files.</p>
+    <a href="licenses/THIRD_PARTY.md" target="_blank" rel="noopener">Open-source credits</a>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <button data-close data-icon="close" aria-label="Close"></button>
+    <h2 id="confirm-title">Clear project?</h2>
+    <p>This removes all files and undo history from this tab. Your original PDFs will stay on your device.</p>
+    <div class="actions">
+      <button data-close class="outline">Cancel</button>
+      <button id="clear" class="primary">Clear project</button>
+    </div>
+  </dialog>
+</body>
+</html>
