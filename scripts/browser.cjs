@@ -53,6 +53,9 @@ async function checkLayout(page) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 980 })
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    if (width === 390 && process.argv.includes('--preview')) {
+      await page.screenshot({ path: path.resolve('docs', 'mobile.png'), fullPage: true })
+    }
     if ([1366, 390].includes(width)) {
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       assert.deepEqual(result.violations.map(v => [v.id, v.nodes.map(n => [n.target, n.failureSummary])]), [])

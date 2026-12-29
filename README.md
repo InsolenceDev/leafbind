@@ -1,6 +1,6 @@
 # Leafbind
 
-[**Open Leafbind**](https://insolencedev.github.io/leafbind/) · [Keyboard shortcuts](#keyboard-shortcuts) · [Run locally](#run-locally)
+[**Open Leafbind**](https://insolencedev.github.io/leafbind/) · [Mobile preview](docs/mobile.png) · [Keyboard shortcuts](#keyboard-shortcuts) · [Run locally](#run-locally)
 
 Merge PDFs, move pages between documents, and download a new PDF in your browser. Leafbind copies page objects directly, so selectable text stays selectable and vector artwork stays sharp.
 
@@ -63,7 +63,7 @@ npm run test:browser
 
 The browser test uses installed Edge on Windows and Playwright Chromium elsewhere. Set `BROWSER_CHANNEL` to override the channel. Set `BASE_URL` to a deployed site with a trailing slash to test it instead of the local build.
 
-The suite imports two generated PDFs and a malformed file, edits the valid pages, downloads three PDFs, and uses PDF.js to check their text, order, and rotation. It also checks six viewport widths and runs axe on desktop and mobile. Add `-- --preview` to the browser test to regenerate this README’s screenshot.
+The suite imports two generated PDFs and a malformed file, edits the valid pages, downloads three PDFs, and uses PDF.js to check their text, order, and rotation. It also checks six viewport widths and runs axe on desktop and mobile. Add `-- --preview` to the browser test to regenerate the desktop and mobile previews.
 
 ## License
 
